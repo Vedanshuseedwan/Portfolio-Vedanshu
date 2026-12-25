@@ -110,7 +110,7 @@ main,footer{position:relative}
 .nav{position:fixed;z-index:20;bottom:16px;left:50%;translate:-50% 0;display:flex;background:#fff;color:var(--ink);border-radius:18px;padding:5px;max-width:calc(100vw - 16px);box-shadow:0 0 0 3px var(--ink)}
 .nav{font-size:16px}.nav a,.nav button{flex:none;display:inline-flex;align-items:center;min-height:46px;padding:0 .82em;border:0;background:none;border-radius:13px;text-decoration:none;font-size:inherit;font-weight:650;white-space:nowrap;transition:background-color .2s}
 .nav a:hover,.nav button:hover{background:var(--yel)}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.calm .hero h1 i,.calm .cap b,.calm dialog,.calm .b{animation:none!important}.calm .mess i{rotate:var(--a)}.calm .sorted .mess i{rotate:0deg}.calm .b{transition:none}
 .off *{animation-play-state:paused!important}
 </style>
 <nav class="nav" aria-label="Main"><a href="#top">Start</a><a href="#work">Work</a><a href="#path">Path</a><a href="#contact">Contact</a><button id="still" type="button" aria-pressed="false">Pause</button></nav>
@@ -140,10 +140,10 @@ main,footer{position:relative}
     <style>
     .hero>div:last-child{display:flex;flex-direction:column}
     .hero h1{font-size:clamp(44px,min(8.5vw,15.6vh),170px)}
-    #sort{font-size:clamp(18px,1.45vw,25px);min-height:2.9em;padding-inline:1.45em}
-    @media(max-width:760px){.hero h1{font-size:min(13.6vw,8.6vh)}.hero>div:last-child{padding-top:30vh}.sub{margin-top:18px}#sort{min-height:2.5em;font-size:17px}}
+    #full{background:#ffc928;color:#17102e}#sort,#full{font-size:clamp(18px,1.45vw,25px);min-height:2.9em;padding-inline:1.45em}
+    @media(max-width:760px){.hero h1{font-size:min(13.6vw,8.6vh)}.hero>div:last-child{padding-top:30vh}.calm .hero>div:last-child{padding-top:17vh}.calm .sub{gap:9px}.sub{margin-top:18px}#sort,#full{min-height:2.5em;font-size:17px;padding-inline:1em}}
     </style>
-    <div class="sub"><button class="b" id="sort" type="button" aria-pressed="false">Sort the mess</button></div>
+    <div class="sub"><button class="b" id="sort" type="button" aria-pressed="false">Sort the mess</button><button class="b" id="full" type="button" hidden>Full animation</button></div>
   </div>
 </header>
 
@@ -245,10 +245,12 @@ dialog::backdrop{background:none}
 {
 const $ = i => document.getElementById(i), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; let paused = calm, T = 0, vel = 0;
+const less = matchMedia('(prefers-reduced-motion:reduce)').matches; let saved = ''; try { saved = localStorage.getItem('motion') || ''; } catch (e) {}
+let calm = less && saved !== 'full'; document.documentElement.classList.toggle('calm', calm); let paused = false, T = 0, vel = 0;
 const rng = s => () => { s = s * 16807 % 2147483647; return s / 2147483647; };
 const setP = v => { paused = v; document.body.classList.toggle('off', v); $('still').textContent = v ? 'Play' : 'Pause'; $('still').setAttribute('aria-pressed', v); };
 $('still').onclick = () => setP(!paused); setP(paused);
+$('full').hidden = !calm; $('full').onclick = () => { calm = false; document.documentElement.classList.remove('calm'); $('full').hidden = true; setP(false); try { localStorage.setItem('motion', 'full'); } catch (e) {} if (R) boom(9); };
 
 /* ---------- words from the MY list ---------- */
 const mail = MY.email; $('mail').textContent = mail; $('mail').href = 'mailto:' + mail; $('li').href = MY.linkedin; if (MY.resume) { $('cv').href = MY.resume; $('cv').hidden = false; }
@@ -362,23 +364,23 @@ $('top').addEventListener('pointerdown', e => { if (!e.target.closest('button,a'
 const ROT = { mess: [.1, 0], sort: [.42, .6], ask: [.05, -.35], tree: [.08, -.16], pick: [-.5, .34], grow: [.22, -.5], hello: [-.04, 0], away: [0, 0] };
 const blocks = dt => {
   if (!R) return; since += dt; if (state === 'away' && since > 2.4) { if (mesh.visible) { mesh.visible = false; R.render(scene, cam); } return; } mesh.visible = true;
-  const f = F[state], mess = state === 'mess', hello = state === 'hello', tall = innerWidth < innerHeight * 1.1, k3 = calm ? 1 : 1 - Math.exp(-dt * 3.2), tm = paused ? 0 : 1;
+  const f = F[state], mess = state === 'mess', hello = state === 'hello', tall = innerWidth < innerHeight * 1.1, k3 = false ? 1 : 1 - Math.exp(-dt * 3.2), tm = paused ? 0 : 1;
   const ox = hello || state === 'away' ? 0 : mess && !tall ? cx + WW * .045 : cx, oy = hello ? HH * (tall ? .24 : .25) : state === 'away' ? 0 : mess && tall ? HH * .175 : cy; const ft = state === 'away' ? null : fit[state] || fit.cap; off[0] = mix(off[0], ox, k3); off[1] = mix(off[1], ft ? ft.y : oy, k3); fs = mix(fs, ft ? ft.s : 1, k3); mesh.scale.setScalar(fs);
   const g = ROT[state], sway = hello ? .12 : state === 'sort' ? T * .5 : Math.sin(T * .6) * .14 * tm; rot[0] = mix(rot[0], g[0] - mouse.y * mouse.on * .12, k3); rot[1] = mix(rot[1], g[1] + (hello ? Math.sin(T * .7) * .12 : sway) + mouse.x * mouse.on * .22, k3);
   mesh.rotation.set(rot[0], rot[1], 0); mesh.position.set(off[0], off[1], 0); mesh.updateMatrixWorld(); mAmt = mix(mAmt, mess || state === 'away' ? 1 : 0, k3);
-  ray.set(mouse.x * WW / 2, mouse.y * HH / 2, 0); mesh.worldToLocal(ray); const rr = S * .24, sp = T * .28, ss = Math.sin(sp), cc = Math.cos(sp), hot = mouse.on && !paused && state !== 'away';
+  ray.set(mouse.x * WW / 2, mouse.y * HH / 2, 0); mesh.worldToLocal(ray); const rr = S * .24, sp = T * .28, ss = Math.sin(sp), cc = Math.cos(sp), hot = mouse.on && !calm && !paused && state !== 'away';
   for (let i = 0; i < N; i++) {
     const a = i * 3, w = i * 4; let x = f.p[a], y = f.p[a + 1], z = f.p[a + 2]; if (mess) { const u = x * cc - z * ss; z = x * ss + z * cc; x = u; y += Math.sin(T * .9 + sd[w] * 9) * S * .012; } else if (state === 'sort') { const l = Math.round(f.p[a + 1] / (S * .148) + 2) , q = l * 0 + Math.sin(T * .75 + l * .9) * .85 * tw, u = x * Math.cos(q) - z * Math.sin(q); z = x * Math.sin(q) + z * Math.cos(q); x = u; }
-    const K = 26 + sd[w + 1] * 46, dm = Math.exp(-dt * (7 + sd[w + 2] * 2)); if (calm) { px[a] = x; px[a + 1] = y; px[a + 2] = z; } else {
+    const K = 26 + sd[w + 1] * 46, dm = Math.exp(-dt * (7 + sd[w + 2] * 2)); if (false) { px[a] = x; px[a + 1] = y; px[a + 2] = z; } else {
       vx[a] = (vx[a] + (x - px[a]) * K * dt) * dm; vx[a + 1] = (vx[a + 1] + (y - px[a + 1]) * K * dt) * dm; vx[a + 2] = (vx[a + 2] + (z - px[a + 2]) * K * dt) * dm;
       if (hot) { const dx = px[a] - ray.x, dy = px[a + 1] - ray.y, d = Math.hypot(dx, dy); if (d < rr) { const p = (1 - d / rr) * 62 * dt; vx[a] += dx / (d + .05) * p; vx[a + 1] += dy / (d + .05) * p; vx[a + 2] += (sd[w + 3] - .2) * p; } }
       px[a] += vx[a] * dt; px[a + 1] += vx[a + 1] * dt; px[a + 2] += vx[a + 2] * dt;
     }
-    sz[i] = mix(sz[i], f.s[i], calm ? 1 : 1 - Math.exp(-dt * 5)); for (let j = 0; j < 3; j++) col[a + j] = mix(col[a + j], f.c[a + j], calm ? 1 : 1 - Math.exp(-dt * 4));
+    sz[i] = mix(sz[i], f.s[i], false ? 1 : 1 - Math.exp(-dt * 5)); for (let j = 0; j < 3; j++) col[a + j] = mix(col[a + j], f.c[a + j], false ? 1 : 1 - Math.exp(-dt * 4));
     const ty = state === 'sort' ? -Math.sin(T * .75 + Math.round(f.p[a + 1] / (S * .148) + 2) * .9) * .85 * tw : 0, sv = clamp((Math.abs(vx[a]) + Math.abs(vx[a + 1])) * .09, 0, 1.2) , m = mAmt; O.position.set(px[a], px[a + 1], px[a + 2]); O.rotation.set((sd[w] * 6 + T * (sd[w + 1] - .5) * .5) * m + sv * (sd[w] - .5) * 2, ty + (sd[w + 2] * 6 + T * (sd[w + 3] - .5) * .5) * m + sv * (sd[w + 1] - .5) * 2, sd[w + 3] * 6 * m); O.scale.setScalar(Math.max(sz[i], .00001)); O.updateMatrix(); mesh.setMatrixAt(i, O.matrix);
   }
-  tw = mix(tw, state === 'sort' && since > 1.4 ? 1 : 0, 1 - Math.exp(-dt * 2.4)); const kt = calm ? 1 : 1 - Math.exp(-dt * 5);
-  for (const t of toys) { t.s = mix(t.s, mess ? t.z : 0, kt); t.m.visible = t.s > .004 && !R.flat; if (!t.m.visible) continue; const x = t.h.x * cc - t.h.z * ss, z = t.h.x * ss + t.h.z * cc, y = t.h.y, d = Math.exp(-dt * 7.5); if (calm) t.p.set(x, y, z); else { t.v.x = (t.v.x + (x - t.p.x) * 38 * dt) * d; t.v.y = (t.v.y + (y - t.p.y) * 38 * dt) * d; t.v.z = (t.v.z + (z - t.p.z) * 38 * dt) * d; if (hot) { const dx = t.p.x - ray.x, dy = t.p.y - ray.y, q = Math.hypot(dx, dy); if (q < rr) { const p = (1 - q / rr) * 48 * dt; t.v.x += dx / (q + .05) * p; t.v.y += dy / (q + .05) * p; t.v.z += p * .5; } } t.p.addScaledVector(t.v, dt); } t.m.position.copy(t.p); t.m.scale.setScalar(t.s); if (!paused) { t.m.rotation.x += t.a * dt * .6 + t.v.y * dt * .6; t.m.rotation.y += t.b * dt * .6 + t.v.x * dt * .6; } }
+  tw = mix(tw, state === 'sort' && since > 1.4 ? 1 : 0, 1 - Math.exp(-dt * 2.4)); const kt = false ? 1 : 1 - Math.exp(-dt * 5);
+  for (const t of toys) { t.s = mix(t.s, mess ? t.z : 0, kt); t.m.visible = t.s > .004 && !R.flat; if (!t.m.visible) continue; const x = t.h.x * cc - t.h.z * ss, z = t.h.x * ss + t.h.z * cc, y = t.h.y, d = Math.exp(-dt * 7.5); if (false) t.p.set(x, y, z); else { t.v.x = (t.v.x + (x - t.p.x) * 38 * dt) * d; t.v.y = (t.v.y + (y - t.p.y) * 38 * dt) * d; t.v.z = (t.v.z + (z - t.p.z) * 38 * dt) * d; if (hot) { const dx = t.p.x - ray.x, dy = t.p.y - ray.y, q = Math.hypot(dx, dy); if (q < rr) { const p = (1 - q / rr) * 48 * dt; t.v.x += dx / (q + .05) * p; t.v.y += dy / (q + .05) * p; t.v.z += p * .5; } } t.p.addScaledVector(t.v, dt); } t.m.position.copy(t.p); t.m.scale.setScalar(t.s); if (!paused) { t.m.rotation.x += t.a * dt * .6 + t.v.y * dt * .6; t.m.rotation.y += t.b * dt * .6 + t.v.x * dt * .6; } }
   mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; R.render(scene, cam);
 };
 
@@ -388,7 +390,7 @@ const go = s => { if (s !== state) { state = s; since = 0; } }, paint = (b, f) =
 const fitTo = (e, lines) => { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); for (let k = 0; k < 7; k++) { const q = Math.min(...lines.map(l => l.clientWidth / l.scrollWidth)); if (q > .995) break; f *= q * .985; e.style.fontSize = f + 'px'; } };
 const fitAll = () => { fitTo($('h1'), [...$('h1').children]); document.querySelectorAll('.cap h2').forEach(h => fitTo(h, [...h.children])); const n = document.querySelector('.nav'); fitTo(n, [n]); fitTo($('mail'), [$('mail')]); const g = document.querySelector('.gh'); if (g.offsetWidth) fitTo(g, [...g.children]); };
 const layout = () => { fitAll(); build(); if (small()) { trk.style.transform = ''; gal.style.height = ''; } else { travel = Math.max(1, trk.scrollWidth - innerWidth); gal.style.height = travel + innerHeight + 'px'; } };
-let slow = 16, seen = 0, was = performance.now(), last = performance.now(), sy = scrollY;
+let slow = 16, seen = 0, lite = 0, oops = 0, was = performance.now(), last = performance.now(), sy = scrollY;
 const frame = now => {
   requestAnimationFrame(frame); const dt = Math.min(.034, (now - last) / 1000); last = now; if (!paused) T += dt; vel = mix(vel, scrollY - sy, .2); sy = scrollY; const H = innerHeight;
   const h = how.getBoundingClientRect(), g = gal.getBoundingClientRect(), e = end.getBoundingClientRect(); let n = -1;
@@ -398,13 +400,13 @@ const frame = now => {
   if (small()) { if (g.top < H && g.bottom > 0) { const m = trk.scrollLeft + innerWidth / 2; posters.forEach((b, i) => { const d = clamp((b.offsetLeft + b.offsetWidth / 2 - m) / innerWidth, -1, 1); b.style.transform = calm ? 'none' : `scale(${(1 - Math.abs(d) * .1).toFixed(3)}) rotate(${(d * 3).toFixed(2)}deg)`; }); } }
   else if (g.top < H && g.bottom > 0) { const p = clamp(-g.top / travel); trk.style.transform = `translateX(${(-p * travel).toFixed(1)}px)`; const vw = innerWidth; posters.forEach((b, i) => { const x = b.offsetLeft + b.offsetWidth / 2 - p * travel, d = clamp((x - vw / 2) / vw, -1.2, 1.2); b.style.transform = calm ? 'none' : `translateY(${(Math.abs(d) * 46 + Math.sin(T * 1.1 + i) * 7).toFixed(1)}px) translateZ(${(-Math.abs(d) * 230).toFixed(1)}px) rotateY(${(-d * 42).toFixed(2)}deg) rotateZ(${(d * 5 + clamp(vel * .04, -5, 5)).toFixed(2)}deg)`; }); }
   jobs.forEach(l => { const r = l.getBoundingClientRect(); if (r.top < H && r.bottom > 0) l.style.setProperty('--p', calm ? 100 : (clamp((H * .9 - r.top) / (H * .42)) * 100).toFixed(1)); });
-  if (!paused) mqs.forEach(o => { const w = o.d.scrollWidth / 4; o.x = (o.x + (110 + Math.abs(vel) * 10) * dt) % w; o.d.style.transform = `translateX(${(o.v > 0 ? -o.x : o.x - w).toFixed(1)}px) skewX(${clamp(-vel * .25, -14, 14).toFixed(1)}deg)`; });
-  blocks(dt); if (R && !document.hidden) { slow = mix(slow, now - was, .04); if (++seen > 90 && slow > 25 && key && key.castShadow) { key.castShadow = false; seen = 0; slow = 16; } else if (seen > 90 && slow > 25 && dpr > .8) { dpr = Math.max(.8, dpr * .72); R.setPixelRatio(dpr); seen = 0; slow = 16; } } was = now;
+  if (!paused) mqs.forEach(o => { const w = o.d.scrollWidth / 4; o.x = (o.x + (calm ? 45 : 110 + Math.abs(vel) * 10) * dt) % w; o.d.style.transform = `translateX(${(o.v > 0 ? -o.x : o.x - w).toFixed(1)}px) skewX(${calm ? 0 : clamp(-vel * .25, -14, 14).toFixed(1)}deg)`; });
+  try { blocks(dt); } catch (e) { if (!oops++) console.error(e); } if (R && !document.hidden) { slow = mix(slow, Math.min(250, now - was), .06); if (++seen > (slow > 70 ? 14 : 70) && slow > 27 && lite < 4) { lite++; seen = 0; slow = 16; if (lite === 1 && key) key.castShadow = false; else if (lite === 2) R.setPixelRatio(dpr = Math.min(dpr, 1)); else if (lite === 3 && !R.flat) { mesh.material = new C.MeshLambertMaterial(); toys.forEach(t => t.m.material = new C.MeshLambertMaterial({ color: t.m.material.color })); } else R.setPixelRatio(dpr = .7); } } was = now;
 };
 let rw = innerWidth, rq; addEventListener('resize', () => { clearTimeout(rq); rq = setTimeout(() => { if (rw !== innerWidth || innerWidth > 760) { rw = innerWidth; layout(); } }, 140); });
-layout(); if (document.fonts) document.fonts.load('900 60px Gabarito').then(layout).catch(() => {}), document.fonts.ready.then(layout);
+try { layout(); } catch (e) { console.error(e); } if (document.fonts) document.fonts.load('900 60px Gabarito').then(layout).catch(() => {}), document.fonts.ready.then(layout);
 requestAnimationFrame(frame);
-init(); layout();
+try { init(); layout(); } catch (e) { console.error(e); }
 }
 </script>
 </body>
